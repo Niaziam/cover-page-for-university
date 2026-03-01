@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSE Lab Report • Editable A4 Cover • JPG / PDF</title>
+    <!-- Tailwind + Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <!-- html2canvas for JPG export + html2pdf for PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap");
+      * {
+        font-family: "Inter", system-ui, sans-serif;
+      }
+      body {
+        background: #9ca3af;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+      }
+      /* A4 exact */
+      .a4 {
+        width: 210mm;
+        height: 297mm;
+        background: #ffffff;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+        position: relative;
+        overflow: hidden;
+        border-radius: 2px;
+        margin-top: 20px;
+        margin-bottom: 10px;
+      }
+      /* shapes */
+      .shape-silver {
+        position: absolute;
+        background: #cbd5e1;
+        opacity: 0.3;
+        pointer-events: none;
+      }
+      .circle-mid {
+        border-radius: 50%;
+        filter: blur(2px);
+      }
+      /* black & white logo filter */
+      .bw-logo {
+        filter: grayscale(100%) contrast(1.2) brightness(0.95);
+      }
+      .no-allcaps {
+        text-transform: none;
+      }
+      .content-area {
+        padding: 2.2cm 2cm;
+        position: relative;
+        z-index: 20;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .soft-text {
+        color: #3a404b;
+      }
+      .soft-label {
+        color: #5f6a7a;
+      }
+      /* editable fields - NO dashed border bottom */
+      .editable-field {
+        border: none; /* remove all borders */
+        cursor: text;
+        min-width: 120px;
+        display: inline-block;
+        outline: none;
+        background: transparent;
+        padding: 2px 0;
+      }
+      .editable-field:focus {
+        background-color: #f3f4f6; /* subtle highlight on focus */
+        border-radius: 2px;
+      }
+      /* date input - NO border */
+      input[type="date"] {
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: inherit;
+        color: #3a404b;
+        padding: 2px 0;
+        cursor: pointer;
+        outline: none;
+      }
+      input[type="date"]:focus {
+        background-color: #f3f4f6;
+        border-radius: 2px;
+      }
+      /* button container */
+      .button-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .download-btn {
+        background-color: #2d3a4a;
+        color: white;
+        padding: 12px 28px;
+        border-radius: 40px;
+        font-size: 1.2rem;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .download-btn:hover {
+        background-color: #1f2b37;
+        transform: scale(1.02);
+      }
+      .download-btn i {
+        font-size: 1.4rem;
+      }
+      .btn-jpg {
+        background-color: #3a4a5a;
+      }
+      .btn-pdf {
+        background-color: #4a3a5a;
+      }
+      .btn-jpg:hover {
+        background-color: #2a3a4a;
+      }
+      .btn-pdf:hover {
+        background-color: #3a2a4a;
+      }
+      /* website footer copyright */
+      .website-footer {
+        text-align: center;
+        color: #e5e7eb;
+        font-size: 14px;
+        margin-top: 16px;
+        margin-bottom: 8px;
+        background-color: #1f2937;
+        padding: 12px 24px;
+        border-radius: 40px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        width: fit-content;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .website-footer i {
+        margin-right: 6px;
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Two download buttons at top -->
+    <div class="button-container">
+      <button class="download-btn btn-jpg" id="downloadJpgBtn">
+        <i class="fas fa-camera"></i> Download as JPG
+      </button>
+      <button class="download-btn btn-pdf" id="downloadPdfBtn">
+        <i class="fas fa-file-pdf"></i> Download as PDF
+      </button>
+    </div>
+
+    <!-- A4 page with editable fields (NO copyright inside) -->
+    <div class="a4" id="a4-cover">
+      <!-- background shapes -->
+      <div class="absolute inset-0 overflow-hidden">
+        <div
+          class="shape-silver circle-mid w-[450px] h-[450px] bg-[#c0ccdc] -top-32 -left-28 opacity-30"
+        ></div>
+        <div
+          class="shape-silver w-[500px] h-[260px] bg-[#b7c3d4] bottom-[-30px] right-[-120px] rotate-12 opacity-25"
+        ></div>
+        <div
+          class="shape-silver circle-mid w-[300px] h-[300px] bg-[#bac6d8] top-[20%] right-[5%] opacity-20"
+        ></div>
+        <div
+          class="shape-silver circle-mid w-[200px] h-[200px] bg-[#aebdd2] bottom-[10%] left-[20%] opacity-25"
+        ></div>
+        <div
+          class="absolute w-40 h-40 border-2 border-[#a5b3c9] rotate-45 top-[60%] left-[5%] opacity-30"
+        ></div>
+        <div
+          class="absolute w-56 h-56 rounded-full border-2 border-[#a5b3c9] bottom-[15%] right-[10%] opacity-20"
+        ></div>
+        <div
+          class="absolute w-28 h-28 bg-[#b0bed6] opacity-20"
+          style="
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            top: 50%;
+            left: 80%;
+          "
+        ></div>
+        <div
+          class="absolute w-20 h-20 border border-[#9aabca] rounded-xl rotate-12 top-[20%] right-[12%] opacity-30"
+        ></div>
+        <div
+          class="absolute w-16 h-16 rounded-full bg-[#b7c4dc] opacity-20 bottom-[35%] left-[15%]"
+        ></div>
+        <div
+          class="absolute text-[#a1afc7] text-6xl font-thin top-[70%] left-[85%] opacity-15"
+        >
+          +
+        </div>
+        <svg
+          class="absolute top-[25%] left-[10%] w-16 h-16 opacity-20"
+          viewBox="0 0 100 100"
+        >
+          <line
+            x1="20"
+            y1="20"
+            x2="80"
+            y2="80"
+            stroke="#8f9fb8"
+            stroke-width="2"
+          />
+          <line
+            x1="80"
+            y1="20"
+            x2="20"
+            y2="80"
+            stroke="#8f9fb8"
+            stroke-width="2"
+          />
+        </svg>
+        <div
+          class="absolute w-64 h-64 rounded-full bg-[#c5d0e0] opacity-20 top-[5%] left-[60%] filter blur-3xl"
+        ></div>
+      </div>
+
+      <!-- main editable content -->
+      <div class="content-area">
+        <!-- top: logo + uni + dept (fixed) -->
+        <div class="flex flex-col items-center text-center">
+          <div class="mb-6">
+            <img
+              src="image/RMU.png"
+              alt="Rabindra Maitree University logo"
+              class="w-auto h-32 object-contain bw-logo"
+              onerror="
+                this.onerror = null;
+                this.src =
+                  'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'100\' height=\'100\' fill=\'%239aaac6\' opacity=\'0.9\'/%3E%3Ctext x=\'12\' y=\'55\' font-family=\'Inter\' font-size=\'18\' fill=\'%232d3748\'%3ERMU%3C/text%3E%3C/svg%3E';
+              "
+            />
+          </div>
+          <h1 class="text-3xl font-medium soft-text tracking-wide no-allcaps">
+            Rabindra Maitree University, Kushtia
+          </h1>
+          <h2 class="text-xl soft-label mt-2 font-normal no-allcaps">
+            Department of Computer Science & Engineering
+          </h2>
+          <div class="w-28 h-0.5 bg-gray-300/70 my-6"></div>
+        </div>
+
+        <!-- Editable Lab Report Title -->
+        <div class="flex flex-col items-center text-center">
+          <span class="text-base soft-label tracking-wide mb-3 no-allcaps"
+            >Lab Report Title</span
+          >
+          <h3
+            class="text-4xl font-semibold soft-text leading-tight max-w-2xl mx-auto no-allcaps"
+          >
+            <span id="titleField" class="editable-field" contenteditable="true"
+              >Introduction to Structured Programming Language & Conditional
+              Programming in C</span
+            >
+          </h3>
+        </div>
+
+        <!-- information area (editable, without section/batch and semester) -->
+        <div
+          class="w-full max-w-2xl mx-auto mt-10 border-t border-gray-200/80 pt-8"
+        >
+          <div class="grid grid-cols-3 gap-x-6 gap-y-5 text-lg">
+            <div class="text-right soft-label font-normal">Student Name</div>
+            <div class="col-span-2 text-left soft-text font-medium">
+              <span id="nameField" class="editable-field" contenteditable="true"
+                >Niaz Uddin Tanim</span
+              >
+            </div>
+
+            <div class="text-right soft-label font-normal">Student ID</div>
+            <div class="col-span-2 text-left soft-text">
+              <span id="idField" class="editable-field" contenteditable="true"
+                >08725205101023</span
+              >
+            </div>
+
+            <div class="text-right soft-label font-normal">Course Name</div>
+            <div class="col-span-2 text-left soft-text">
+              <span
+                id="courseNameField"
+                class="editable-field"
+                contenteditable="true"
+                >Programming Fundamentals</span
+              >
+            </div>
+
+            <div class="text-right soft-label font-normal">Course Code</div>
+            <div class="col-span-2 text-left soft-text">
+              <span
+                id="courseCodeField"
+                class="editable-field"
+                contenteditable="true"
+                >CSE 1103</span
+              >
+            </div>
+
+            <!-- Lecturer / Instructor field (editable) -->
+            <div class="text-right soft-label font-normal">
+              Lecturer / Instructor
+            </div>
+            <div class="col-span-2 text-left soft-text">
+              <span
+                id="instructorField"
+                class="editable-field"
+                contenteditable="true"
+                >Mr. Rafiq Uddin Ahmed</span
+              >
+            </div>
+
+            <!-- Submission Date with calendar picker -->
+            <div class="text-right soft-label font-normal">Submission Date</div>
+            <div class="col-span-2 text-left soft-text">
+              <input
+                type="date"
+                id="dateField"
+                value="2026-04-12"
+                class="text-base soft-text w-auto p-0 border-none bg-transparent"
+                style="color: #3a404b; font-family: inherit"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- footer inside cover (only dept name, NO copyright) -->
+        <div
+          class="text-center soft-label text-sm mt-8 border-t border-gray-200/60 pt-4 no-allcaps"
+        >
+          <span
+            >Rabindra Maitree University · Department of Computer Science &
+            Engineering</span
+          >
+        </div>
+      </div>
+
+      <!-- extra accent shapes -->
+      <div
+        class="absolute bottom-16 left-20 w-12 h-12 border-2 border-[#98a9c2] opacity-40 rotate-45"
+      ></div>
+      <div
+        class="absolute top-32 right-28 w-10 h-10 border-2 border-[#98a9c2] opacity-30 rounded-full"
+      ></div>
+      <svg
+        class="absolute bottom-[30%] left-[10%] w-24 h-24 opacity-20"
+        viewBox="0 0 100 100"
+      >
+        <path
+          d="M20,50 Q40,30 60,50 T100,50"
+          stroke="#8f9fb8"
+          fill="none"
+          stroke-width="2"
+          stroke-dasharray="4 4"
+        />
+      </svg>
+    </div>
+
+    <!-- Website footer with copyright (outside the cover) -->
+    <div class="website-footer">
+      <i class="far fa-copyright"></i> 2026 Niaz Uddin · niazium20@gmail.com
+    </div>
+
+    <!-- Download scripts -->
+    <script>
+      // JPG download using html2canvas
+      document
+        .getElementById("downloadJpgBtn")
+        .addEventListener("click", function () {
+          const element = document.getElementById("a4-cover");
+          html2canvas(element, {
+            scale: 3,
+            backgroundColor: "#ffffff",
+            logging: false,
+            allowTaint: false,
+            useCORS: true,
+            letterRendering: true,
+          })
+            .then((canvas) => {
+              const imgData = canvas.toDataURL("image/jpeg", 0.98);
+              const link = document.createElement("a");
+              link.download = "CSE_Lab_Report_Cover.jpg";
+              link.href = imgData;
+              link.click();
+            })
+            .catch((error) => {
+              console.error("JPG error:", error);
+              alert("Could not generate JPG. Please try again.");
+            });
+        });
+
+      // PDF download using html2pdf
+      document
+        .getElementById("downloadPdfBtn")
+        .addEventListener("click", function () {
+          const element = document.getElementById("a4-cover");
+          const opt = {
+            margin: [0, 0, 0, 0],
+            filename: "CSE_Lab_Report_Cover.pdf",
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              letterRendering: true,
+              useCORS: true,
+              logging: false,
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          };
+          html2pdf().set(opt).from(element).save();
+        });
+    </script>
+
+    <p class="text-xs text-gray-400 max-w-[210mm] text-center mt-2">
+      ✎ Edit any text • Pick date • No borders on inputs • Download JPG or PDF
+    </p>
+  </body>
+</html>
